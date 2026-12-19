@@ -1,7 +1,7 @@
 "use client"
 
-import { useRef, useState } from "react"
-import { motion, useMotionValue, useSpring } from "motion/react"
+import { useRef } from "react"
+import { motion, useMotionValue, useSpring } from "framer-motion"
 import "./TiltedCard.css"
 
 const springValues = {
@@ -57,12 +57,13 @@ export default function TiltedCard({
     mass: 1,
   })
 
-  const [lastY, setLastY] = useState(0)
+  const lastY = useRef(0)
 
   function handleMouse(e: React.MouseEvent) {
     if (!ref.current) return
 
     const rect = ref.current.getBoundingClientRect()
+    if (rect.width === 0 || rect.height === 0) return
     const offsetX = e.clientX - rect.left - rect.width / 2
     const offsetY = e.clientY - rect.top - rect.height / 2
 
@@ -75,9 +76,11 @@ export default function TiltedCard({
     x.set(e.clientX - rect.left)
     y.set(e.clientY - rect.top)
 
-    const velocityY = offsetY - lastY
-    rotateFigcaption.set(-velocityY * 0.6)
-    setLastY(offsetY)
+    if (showTooltip) {
+      const velocityY = offsetY - lastY.current
+      rotateFigcaption.set(-velocityY * 0.6)
+      lastY.current = offsetY
+    }
   }
 
   function handleMouseEnter() {
@@ -91,6 +94,7 @@ export default function TiltedCard({
     rotateX.set(0)
     rotateY.set(0)
     rotateFigcaption.set(0)
+    lastY.current = 0
   }
 
   return (

@@ -80,9 +80,11 @@ export default function WebGLHero() {
     try {
       renderer = new THREE.WebGLRenderer({
         canvas,
-        antialias: true,
+        antialias: false, // buffer is 1/6-res and pixelated — AA is wasted
         alpha: true,
-        powerPreference: "high-performance",
+        depth: false,
+        stencil: false,
+        powerPreference: "low-power", // keep it on the iGPU
       })
     } catch {
       return // WebGL unavailable → CSS gradient fallback
@@ -105,7 +107,7 @@ export default function WebGLHero() {
       fragmentShader: FRAG,
       uniforms: {
         uTime: { value: 0 },
-        uResolution: { value: new THREE.Vector2(window.innerWidth, window.innerHeight) },
+        uResolution: { value: new THREE.Vector2(1, 1) },
         uDark: { value: initialDark },
       },
       depthWrite: false,
@@ -119,8 +121,9 @@ export default function WebGLHero() {
     window.addEventListener("themechange", onTheme)
 
     const onResize = () => {
-      const w = window.innerWidth
-      const h = window.innerHeight
+      // Size from the actual container (the header can be 120vh, not 100vh).
+      const w = mount.clientWidth || window.innerWidth
+      const h = mount.clientHeight || window.innerHeight
       // Render to a low-res buffer and let CSS stretch it — nearest-neighbour
       // upscale gives the whole scene a chunky pixel look.
       const lw = Math.max(1, Math.floor(w / PIXEL_SIZE))
@@ -129,9 +132,12 @@ export default function WebGLHero() {
       planeMat.uniforms.uResolution.value.set(lw, lh)
     }
     onResize()
-    window.addEventListener("resize", onResize)
+    const resizeObserver = new ResizeObserver(onResize)
+    resizeObserver.observe(mount)
 
-    const clock = new THREE.Clock()
+    // Pause-aware clock: uTime resumes where it stopped instead of jumping.
+    let elapsed = 0
+    let last = 0
     let raf = 0
     let running = false
     let inView = true
@@ -139,16 +145,19 @@ export default function WebGLHero() {
     const loop = () => {
       if (!running) return
       raf = requestAnimationFrame(loop)
-      const t = clock.getElapsedTime()
-      uDarkCurrent += (uDarkTarget - uDarkCurrent) * 0.07 // ease the theme tint (~0.7s, matches the CSS)
-      planeMat.uniforms.uTime.value = t
+      const now = performance.now()
+      const dt = Math.min((now - last) / 1000, 0.1)
+      last = now
+      elapsed += dt
+      uDarkCurrent += (uDarkTarget - uDarkCurrent) * (1 - Math.exp(-dt * 4.3))
+      planeMat.uniforms.uTime.value = elapsed
       planeMat.uniforms.uDark.value = uDarkCurrent
       renderer.render(scene, camera)
     }
     const startLoop = () => {
       if (running) return
       running = true
-      clock.getDelta() // reset the clock so uTime doesn't jump
+      last = performance.now()
       loop()
     }
     const stopLoop = () => {
@@ -163,7 +172,14 @@ export default function WebGLHero() {
       else stopLoop()
     }
     const onVisibility = () => sync()
+    const onContextLost = (event: Event) => {
+      event.preventDefault()
+      stopLoop()
+    }
+    const onContextRestored = () => sync()
     document.addEventListener("visibilitychange", onVisibility)
+    canvas.addEventListener("webglcontextlost", onContextLost)
+    canvas.addEventListener("webglcontextrestored", onContextRestored)
 
     const io = new IntersectionObserver(
       (entries) => {
@@ -178,12 +194,15 @@ export default function WebGLHero() {
     return () => {
       stopLoop()
       io.disconnect()
-      window.removeEventListener("resize", onResize)
+      resizeObserver.disconnect()
       window.removeEventListener("themechange", onTheme)
       document.removeEventListener("visibilitychange", onVisibility)
+      canvas.removeEventListener("webglcontextlost", onContextLost)
+      canvas.removeEventListener("webglcontextrestored", onContextRestored)
       planeGeo.dispose()
       planeMat.dispose()
       renderer.dispose()
+      renderer.forceContextLoss()
     }
   }, [])
 
@@ -200,7 +219,8 @@ export default function WebGLHero() {
       />
       <canvas
         ref={canvasRef}
-        className="relative block h-full w-full"
+        aria-hidden="true"
+        className="relative block h-full w-full pointer-events-none"
         style={{ imageRendering: "pixelated" }}
       />
     </div>

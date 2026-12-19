@@ -25,28 +25,9 @@ const config: Config = {
         "line-strong": "var(--line-strong)",
       },
       fontFamily: {
-        display: ["var(--font-display)", "serif"],
         pixel: ["var(--font-pixel)", "monospace"],
         sans: ["var(--font-pixel)", "monospace"],
         mono: ["var(--font-pixel)", "monospace"],
-      },
-      keyframes: {
-        marquee: {
-          "0%": { transform: "translateX(0)" },
-          "100%": { transform: "translateX(-50%)" },
-        },
-        "fade-up": {
-          "0%": { opacity: "0", transform: "translateY(16px)" },
-          "100%": { opacity: "1", transform: "translateY(0)" },
-        },
-        pulse_glow: {
-          "0%, 100%": { opacity: "0.4" },
-          "50%": { opacity: "0.9" },
-        },
-      },
-      animation: {
-        marquee: "marquee 40s linear infinite",
-        "fade-up": "fade-up 0.8s ease-out both",
       },
     },
   },

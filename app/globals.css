@@ -132,11 +132,6 @@
     background-size: 300px 300px;
   }
 
-  /* Chunky pixel-corner step used on selected blocks */
-  .pixel-step {
-    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
-  }
-
   .glass {
     background: var(--glass);
     backdrop-filter: blur(14px);
@@ -144,10 +139,6 @@
     border-bottom: 1px solid var(--line);
   }
 
-  .hairline {
-    height: 1px;
-    background: var(--line);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

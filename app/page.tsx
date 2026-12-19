@@ -1,4 +1,3 @@
-import dynamic from "next/dynamic"
 import Nav from "@/components/Nav"
 import TextLoop from "@/components/TextLoop"
 import About from "@/components/About"

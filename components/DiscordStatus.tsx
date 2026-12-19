@@ -74,24 +74,36 @@ export default function DiscordStatus() {
     let disposed = false
 
     const clearFail = () => {
-      if (failTimer.current) {
+      if (failTimer.current != null) {
         clearTimeout(failTimer.current)
         failTimer.current = null
       }
     }
 
+    const clearHeartbeat = () => {
+      if (heartbeat != null) {
+        clearInterval(heartbeat)
+        heartbeat = null
+      }
+    }
+
     const scheduleReconnect = () => {
-      if (disposed || failTimer.current) return
+      if (disposed || reconnectTimer.current != null) return
       setState("offline")
       const attempt = attempts.current
       if (attempt >= 6) return
       const delay = Math.min(5000 * 2 ** attempt, 40000)
       attempts.current += 1
-      reconnectTimer.current = window.setTimeout(connect, delay)
+      reconnectTimer.current = window.setTimeout(() => {
+        reconnectTimer.current = null
+        connect()
+      }, delay)
     }
 
     const connect = () => {
       if (disposed) return
+      clearFail()
+
       try {
         socket = new WebSocket("wss://api.lanyard.rest/socket")
       } catch {
@@ -100,7 +112,9 @@ export default function DiscordStatus() {
       }
 
       failTimer.current = window.setTimeout(() => {
+        failTimer.current = null
         if (!disposed) {
+          clearHeartbeat()
           socket?.close()
           setData(null)
           setState("offline")
@@ -108,7 +122,8 @@ export default function DiscordStatus() {
       }, 8000)
 
       socket.onmessage = (event) => {
-        let msg: any
+        if (disposed) return
+        let msg: { op?: number; t?: string; d?: LanyardData & { heartbeat_interval?: number } }
         try {
           msg = JSON.parse(event.data)
         } catch {
@@ -116,11 +131,16 @@ export default function DiscordStatus() {
         }
         const { op, t, d } = msg
         if (op === 1) {
+          clearHeartbeat()
+          const interval =
+            typeof d?.heartbeat_interval === "number" && d.heartbeat_interval > 0
+              ? d.heartbeat_interval
+              : 30000
           heartbeat = setInterval(() => {
             if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ op: 3 }))
-          }, d?.heartbeat_interval)
+          }, interval)
           socket?.send(JSON.stringify({ op: 2, d: { subscribe_to_id: DISCORD_ID } }))
-        } else if (op === 0 && (t === "INIT_STATE" || t === "PRESENCE_UPDATE")) {
+        } else if (op === 0 && (t === "INIT_STATE" || t === "PRESENCE_UPDATE") && d) {
           clearFail()
           attempts.current = 0
           setData(d)
@@ -128,7 +148,7 @@ export default function DiscordStatus() {
         }
       }
       socket.onclose = () => {
-        if (heartbeat) clearInterval(heartbeat)
+        clearHeartbeat()
         scheduleReconnect()
       }
     }
@@ -137,8 +157,11 @@ export default function DiscordStatus() {
     return () => {
       disposed = true
       clearFail()
-      if (reconnectTimer.current) clearTimeout(reconnectTimer.current)
-      if (heartbeat) clearInterval(heartbeat)
+      if (reconnectTimer.current != null) {
+        clearTimeout(reconnectTimer.current)
+        reconnectTimer.current = null
+      }
+      clearHeartbeat()
       socket?.close()
     }
   }, [])

@@ -127,7 +127,7 @@ export default function BounceCards({
           onMouseEnter={() => pushSiblings(idx)}
           onMouseLeave={resetSiblings}
         >
-          <img className="image" src={src} alt={`frame-${idx}`} loading="lazy" />
+          <img className="image" src={src} alt={`frame-${idx}`} loading="lazy" decoding="async" />
         </div>
       ))}
     </div>
