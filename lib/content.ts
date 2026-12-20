@@ -86,8 +86,17 @@ export interface Photo {
   title: string
 }
 
-/* Photography — your own photos, served from /public/photos (resized to
-   800×800 squares). Drop new shots in there and add them here. */
+export interface Collection {
+  slug: string
+  name: string
+  location?: string
+  blurb?: string
+  cover?: string
+  photos: Photo[]
+}
+
+/* Homepage "Selected frames" — the curated set shown in the BounceCards stack.
+   Photos live in /public/photos (resized to 800×800 squares). */
 export const photos: Photo[] = [
   {
     src: "/photos/frame-1.jpg",
@@ -108,5 +117,33 @@ export const photos: Photo[] = [
     src: "/photos/frame-4.jpg",
     title: "Feline in Foliage",
     alt: "A sleek black cat with bright yellow eyes looks forward beneath feathery green tree foliage.",
+  },
+]
+
+/* Photography collections. Empty collections stay hidden on the /photography/
+   index until they have photos — drop event shots in /public/photos and list
+   them under the matching collection (src, title, alt). */
+export const collections: Collection[] = [
+  {
+    slug: "selected-frames",
+    name: "Selected frames",
+    photos,
+  },
+  {
+    slug: "ota-tokyo-2026",
+    name: "OTA Tokyo 2026",
+    location: "Yashobhoomi, Delhi",
+    photos: [],
+  },
+  {
+    slug: "delhi-comic-con-2026",
+    name: "Delhi Comic Con 2026",
+    photos: [],
+  },
+  {
+    slug: "konnichiwa-japan",
+    name: "Konnichiwa Japan",
+    location: "Saket, Delhi",
+    photos: [],
   },
 ]
