@@ -107,10 +107,9 @@ const TextLoop = ({
   const rootRef = useRef<HTMLDivElement>(null)
   const pathRef = useRef<SVGPathElement>(null)
   const measureRef = useRef<SVGTextElement>(null)
-  const headRef = useRef<SVGTextPathElement>(null)
-  const tailRef = useRef<SVGTextPathElement>(null)
+  const copiesRef = useRef<Array<SVGTextPathElement | null>>([])
 
-  const [metrics, setMetrics] = useState({ length: 0, reps: 1 })
+  const [metrics, setMetrics] = useState({ length: 0, unitWidth: 0 })
 
   const rawId = useId()
   const pathId = `text-loop-${rawId.replace(/:/g, "")}`
@@ -148,10 +147,11 @@ const TextLoop = ({
       } catch {
         return
       }
-      if (!length) return
+      if (!length || !unitWidth) return
 
-      const reps = unitWidth > 0 ? Math.max(1, Math.round(length / unitWidth)) : 1
-      setMetrics((prev) => (prev.length === length && prev.reps === reps ? prev : { length, reps }))
+      setMetrics((prev) =>
+        prev.length === length && prev.unitWidth === unitWidth ? prev : { length, unitWidth },
+      )
     }
 
     measure()
@@ -164,16 +164,24 @@ const TextLoop = ({
     }
   }, [d, unit, fontSize, fontWeight, letterSpacing])
 
+  // Copies are spaced by one natural unit width and the marquee advances by one
+  // unit width per cycle, so the text loops seamlessly at its natural spacing
+  // (no `textLength` compression that squeezes glyphs into each other).
+  const copiesCount =
+    metrics.length > 0 && metrics.unitWidth > 0
+      ? Math.ceil(metrics.length / metrics.unitWidth) + 2
+      : 2
+
   useEffect(() => {
-    const { length } = metrics
-    const head = headRef.current
-    const tail = tailRef.current
-    if (!head || !tail || !length) return undefined
+    const { length, unitWidth } = metrics
+    if (!length || !unitWidth) return undefined
 
     const apply = (offset: number) => {
-      const partner = offset >= 0 ? offset - length : offset + length
-      head.setAttribute("startOffset", String(offset))
-      tail.setAttribute("startOffset", String(partner))
+      copiesRef.current.forEach((el, i) => {
+        if (!el) return
+        // i = 0 → copy at -unitWidth, i = 1 → copy at offset, and so on
+        el.setAttribute("startOffset", String(offset + (i - 1) * unitWidth))
+      })
     }
 
     apply(0)
@@ -185,8 +193,8 @@ const TextLoop = ({
 
     const state = { offset: 0 }
     const tween = gsap.to(state, {
-      offset: direction === "reverse" ? -length : length,
-      duration: length / speed,
+      offset: direction === "reverse" ? -unitWidth : unitWidth,
+      duration: unitWidth / speed,
       ease: "none",
       repeat: -1,
       onUpdate: () => apply(state.offset),
@@ -208,10 +216,7 @@ const TextLoop = ({
         root.removeEventListener("pointerleave", resume)
       }
     }
-  }, [metrics, speed, direction, pauseOnHover])
-
-  const loopText = unit.repeat(metrics.reps)
-  const fitLength = metrics.length || undefined
+  }, [metrics, copiesCount, speed, direction, pauseOnHover])
 
   return (
     <div ref={rootRef} className={`text-loop ${className}`.trim()} style={style}>
@@ -237,39 +242,25 @@ const TextLoop = ({
           {unit}
         </text>
 
-        <text
-          className="text-loop-text"
-          style={{ ...textStyle, fill: color }}
-          dominantBaseline="central"
-          aria-hidden="true"
-        >
-          <textPath
-            ref={headRef}
-            href={`#${pathId}`}
-            startOffset={0}
-            textLength={fitLength}
-            lengthAdjust="spacing"
+        {Array.from({ length: copiesCount }, (_, i) => (
+          <text
+            key={i}
+            className="text-loop-text"
+            style={{ ...textStyle, fill: color }}
+            dominantBaseline="central"
+            aria-hidden="true"
           >
-            {loopText}
-          </textPath>
-        </text>
-
-        <text
-          className="text-loop-text"
-          style={{ ...textStyle, fill: color }}
-          dominantBaseline="central"
-          aria-hidden="true"
-        >
-          <textPath
-            ref={tailRef}
-            href={`#${pathId}`}
-            startOffset={0}
-            textLength={fitLength}
-            lengthAdjust="spacing"
-          >
-            {loopText}
-          </textPath>
-        </text>
+            <textPath
+              ref={(el) => {
+                copiesRef.current[i] = el
+              }}
+              href={`#${pathId}`}
+              startOffset={0}
+            >
+              {unit}
+            </textPath>
+          </text>
+        ))}
       </svg>
     </div>
   )
