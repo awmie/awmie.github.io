@@ -19,13 +19,21 @@ export default function Gallery() {
     <section id="photos" className="overflow-hidden py-24 md:py-32">
       <div className="mx-auto max-w-6xl px-6">
         <Reveal>
-          <div className="mb-16 flex items-center justify-between">
+          <div className="mb-16 flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-pixel text-[10px] uppercase tracking-wide text-accent">
               Selected frames
             </h2>
-            <span className="font-mono text-[10px] uppercase tracking-wide text-dim">
-              {String(photos.length).padStart(2, "0")}
-            </span>
+            <div className="flex items-center gap-4 sm:gap-6">
+              <span className="font-mono text-[10px] uppercase tracking-wide text-dim">
+                {String(photos.length).padStart(2, "0")}
+              </span>
+              <a
+                href="/photography/"
+                className="font-mono text-[10px] uppercase tracking-wide text-bone transition-colors hover:text-accent"
+              >
+                All photos &rarr;
+              </a>
+            </div>
           </div>
         </Reveal>
 

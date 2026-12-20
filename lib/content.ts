@@ -80,16 +80,33 @@ export const stack = [
   "WebSockets",
 ]
 
-interface Photo {
+export interface Photo {
   src: string
   alt: string
+  title: string
 }
 
-/* "Selected frames" — your own photos, served from /public/photos (resized to
+/* Photography — your own photos, served from /public/photos (resized to
    800×800 squares). Drop new shots in there and add them here. */
 export const photos: Photo[] = [
-  { src: "/photos/frame-1.jpg", alt: "Frame 01" },
-  { src: "/photos/frame-2.jpg", alt: "Frame 02" },
-  { src: "/photos/frame-3.jpg", alt: "Frame 03" },
-  { src: "/photos/frame-4.jpg", alt: "Frame 04" },
+  {
+    src: "/photos/frame-1.jpg",
+    title: "Shimmering Mountain Lake",
+    alt: "Sunlight glimmers on a wide lake framed by dark, silhouetted mountains under a dim sky.",
+  },
+  {
+    src: "/photos/frame-2.jpg",
+    title: "Rushing Mountain Stream",
+    alt: "White water rushes over a stony riverbed, surrounded by steep pine-covered slopes.",
+  },
+  {
+    src: "/photos/frame-3.jpg",
+    title: "Snowy Mountain Peaks",
+    alt: "Snow-capped mountain peaks rise sharply behind dark alpine ridges with lingering snow patches.",
+  },
+  {
+    src: "/photos/frame-4.jpg",
+    title: "Feline in Foliage",
+    alt: "A sleek black cat with bright yellow eyes looks forward beneath feathery green tree foliage.",
+  },
 ]

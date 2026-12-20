@@ -5,10 +5,11 @@ import { motion, useMotionValueEvent, useScroll } from "framer-motion"
 import ThemeToggle from "@/components/ThemeToggle"
 import { site } from "@/lib/content"
 
-const links = [
-  { label: "About", href: "#about" },
-  { label: "Work", href: "#work" },
-  { label: "Contact", href: "#contact" },
+const links: { label: string; href: string; desktopOnly?: boolean }[] = [
+  { label: "About", href: "/#about" },
+  { label: "Work", href: "/#work" },
+  { label: "Photography", href: "/photography/", desktopOnly: true },
+  { label: "Contact", href: "/#contact" },
 ]
 
 export default function Nav() {
@@ -28,7 +29,7 @@ export default function Nav() {
       <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 md:px-6">
         {/* Left — handle with a small accent dot */}
         <a
-          href="#top"
+          href="/#top"
           className="group flex items-center gap-2 font-pixel text-[11px] uppercase tracking-wide text-bone"
         >
           <span className="relative flex h-1.5 w-1.5">
@@ -44,7 +45,9 @@ export default function Nav() {
             <a
               key={link.href}
               href={link.href}
-              className="group relative inline-flex items-center px-1.5 py-1 font-mono text-[10px] uppercase tracking-wide text-bone transition-colors duration-300 hover:bg-accent hover:text-ink sm:px-2"
+              className={`group relative items-center px-1.5 py-1 font-mono text-[10px] uppercase tracking-wide text-bone transition-colors duration-300 hover:bg-accent hover:text-ink sm:px-2 ${
+                link.desktopOnly ? "hidden sm:inline-flex" : "inline-flex"
+              }`}
             >
               {/* clip window is exactly one line tall, so the duplicate only
                   appears while it rolls in — no leftover "reflection" */}
